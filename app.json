@@ -55,6 +55,9 @@
     ],
     "experiments": {
       "typedRoutes": false
+    },
+    "extra": {
+      "sourceUrl": "https://github.com/fiori-diego/LyriaApp_NG"
     }
   }
 }

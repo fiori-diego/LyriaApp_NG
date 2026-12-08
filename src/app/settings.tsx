@@ -15,7 +15,7 @@ import { useSettings } from '../state/settings';
 import { librarySizeBytes } from '../storage/library';
 
 // Atualize ao publicar o repositório (app.json → expo.extra.sourceUrl).
-const SOURCE_URL: string = (Constants.expoConfig?.extra?.sourceUrl as string) ?? 'https://github.com/';
+const SOURCE_URL: string = (Constants.expoConfig?.extra?.sourceUrl as string) ?? 'https://github.com/fiori-diego/LyriaApp_NG';
 const ABOUT_ART = require('../../assets/images/about-light.png');
 
 export default function SettingsScreen() {

@@ -46,3 +46,6 @@ viewer/dist/
 viewer/dev-public/
 samples/
 .claude/
+
+# Exame pessoal embutido no APK (nunca vai para o GitHub)
+local-assets/

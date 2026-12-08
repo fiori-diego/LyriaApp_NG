@@ -46,3 +46,17 @@ Definido em `shared/protocol.ts`:
 
 - XHR `file://` e workers `blob:` numa página `file://` da WebView, com `allowFileAccessFromFileURLs` e `allowUniversalAccessFromFileURLs`.
 - Memória em séries grandes (> 500 imagens) e mamografias de 50 MB ou mais em aparelhos de entrada.
+
+## Exame embutido (build pessoal)
+
+Um paciente pode gerar um APK só para si com o próprio exame já importado:
+
+1. Crie `local-assets/` com o exame em `exame.zip` (DICOMDIR + pastas) e
+   `embedded.js` contendo `export default require('./exame.zip');`.
+2. `local-assets/` está no `.gitignore` (nunca vai para o GitHub), mas não no
+   `.easignore`. Gere o APK com `EAS_NO_VCS=1 npx eas-cli@latest build -p android --profile preview`.
+3. O `metro.config.js` resolve `lyria-embedded-exam` para esse arquivo; sem
+   ele, para `src/embedded/none.js` (nulo). Na 1ª abertura o app importa o
+   exame uma única vez (marca `embedded-imported` fora da biblioteca).
+
+Quem receber esse APK verá o exame: não o distribua.

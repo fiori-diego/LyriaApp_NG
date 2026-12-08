@@ -9,6 +9,7 @@
  * mídia com DICOMDIR) são COPIADOS para a área privada do app, de onde o
  * visualizador os lê por file://. Nada sai do aparelho.
  */
+import { Asset } from 'expo-asset';
 import { Directory, File, Paths } from 'expo-file-system';
 import { unzip } from 'react-native-zip-archive';
 import { extractInstance, isPart10, parseHeader } from '../dicom/parse';
@@ -302,6 +303,29 @@ export async function importFiles(onProgress: OnProgress): Promise<ImportResult 
     const counter = { n: 0 };
     for (const f of res.result) await copyFile(f, dir, onProgress, counter);
     return await finishImport(dir, id, onProgress);
+  } catch (e) {
+    if (dir.exists) dir.delete();
+    throw e;
+  }
+}
+
+/**
+ * Exame embutido no APK (build pessoal, ver metro.config.js): importa uma
+ * única vez, na primeira abertura. A marca fica fora da biblioteca para que
+ * "Apagar tudo" ou excluir o estudo não o traga de volta.
+ */
+export async function importEmbedded(assetModule: number | null, onProgress: OnProgress): Promise<ImportResult | null> {
+  if (assetModule == null) return null;
+  const marker = new File(Paths.document, 'embedded-imported');
+  if (marker.exists) return null;
+  const asset = await Asset.fromModule(assetModule).downloadAsync();
+  if (!asset.localUri) return null;
+  const { dir, id } = newImportDir();
+  try {
+    await copyFile(new File(asset.localUri), dir, onProgress, { n: 0 });
+    const res = await finishImport(dir, id, onProgress);
+    marker.write('1');
+    return res;
   } catch (e) {
     if (dir.exists) dir.delete();
     throw e;

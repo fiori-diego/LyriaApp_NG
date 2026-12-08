@@ -9,6 +9,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { buildTree } from '../dicom/group';
 import type { InstanceInfo, Patient, Series, Study } from '../dicom/types';
 import * as lib from '../storage/library';
+// Resolvido pelo metro.config.js (exame embutido opcional).
+// eslint-disable-next-line import/no-unresolved
+import embeddedExam from 'lyria-embedded-exam';
 
 interface Ctx {
   patients: Patient[];
@@ -60,6 +63,12 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     },
     [reload],
   );
+
+  // Exame embutido no APK (somente builds pessoais): importa na 1ª abertura.
+  useEffect(() => {
+    if (embeddedExam == null) return;
+    run((p) => lib.importEmbedded(embeddedExam, p)).catch(() => undefined);
+  }, [run]);
 
   const value = useMemo<Ctx>(
     () => ({

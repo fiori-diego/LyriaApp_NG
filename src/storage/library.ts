@@ -126,17 +126,36 @@ function listRecursive(dir: Directory, prefix = ''): string[] {
   return out;
 }
 
+/**
+ * Reconhece .zip pelo conteúdo (assinatura "PK\x03\x04"): arquivos escolhidos
+ * pelo seletor do Android muitas vezes chegam sem a extensão no nome.
+ */
+async function hasZipSignature(file: File): Promise<boolean> {
+  if ((file.size ?? 0) < 4) return false;
+  const handle = file.open();
+  try {
+    const b = await handle.readBytes(4);
+    return b[0] === 0x50 && b[1] === 0x4b && b[2] === 0x03 && b[3] === 0x04;
+  } finally {
+    handle.close();
+  }
+}
+
+/** Arquivo de destino que não sobrescreve outro já copiado com o mesmo nome. */
+function uniqueFile(dir: Directory, name: string): File {
+  let f = new File(dir, name);
+  for (let i = 1; f.exists; i++) f = new File(dir, `${i}_${name}`);
+  return f;
+}
+
 async function copyFile(src: File, destDir: Directory, onProgress: OnProgress, counter: { n: number }): Promise<void> {
-  const name = safeName(src.name);
-  if (isZip(src.name)) {
-    const tmp = new File(destDir, name);
-    await src.copy(tmp);
+  const dest = uniqueFile(destDir, safeName(src.name));
+  await src.copy(dest);
+  if (isZip(src.name) || (await hasZipSignature(dest))) {
     onProgress({ phase: 'unzip', done: counter.n, current: src.name });
-    const target = ensureDir(new Directory(destDir, `${name}_conteudo`));
-    await unzip(nativePath(tmp.uri), nativePath(target.uri));
-    tmp.delete();
-  } else {
-    await src.copy(new File(destDir, name));
+    const target = ensureDir(new Directory(destDir, `${dest.name}_conteudo`));
+    await unzip(nativePath(dest.uri), nativePath(target.uri));
+    dest.delete();
   }
   counter.n++;
   onProgress({ phase: 'copy', done: counter.n, current: src.name });

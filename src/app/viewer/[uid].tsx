@@ -90,6 +90,8 @@ export default function ViewerScreen() {
   // Recarrega quando a série muda (navegação entre séries).
   useEffect(() => {
     if (ready) {
+      // Sincroniza a UI com o visualizador externo (WebView) ao trocar de série.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setPlaying(false);
       setTool('WindowLevel');
       load();
@@ -132,7 +134,8 @@ export default function ViewerScreen() {
     if (next) router.setParams({ uid: encodeURIComponent(next.seriesInstanceUid) });
   };
 
-  const send = viewer.current?.send.bind(viewer.current) ?? (() => undefined);
+  // Lê a ref só no momento do envio (o WebView pode montar depois do 1º render).
+  const send = (msg: Parameters<ViewerHandle['send']>[0]) => viewer.current?.send(msg);
   const pickTool = (name: ToolName) => {
     setTool(name);
     send({ type: 'tool', tool: name });

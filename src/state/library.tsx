@@ -32,6 +32,8 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   const reload = useCallback(async () => setInstances(await lib.loadIndex()), []);
 
   useEffect(() => {
+    // Carrega o índice salvo no disco (sistema externo) ao abrir o app.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     reload().finally(() => setLoading(false));
   }, [reload]);
 

@@ -10,7 +10,8 @@
     "backgroundColor": "#0d0f13",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "io.github.lyriaapp.ng"
+      "bundleIdentifier": "io.github.lyriaapp.ng",
+      "infoPlist": {}
     },
     "android": {
       "package": "io.github.lyriaapp.ng",
@@ -57,7 +58,16 @@
       "typedRoutes": false
     },
     "extra": {
-      "sourceUrl": "https://github.com/fiori-diego/LyriaApp_NG"
-    }
+      "sourceUrl": "https://github.com/fiori-diego/LyriaApp_NG",
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "49a098a5-c276-4416-8732-710b84c655df"
+      }
+    },
+    "owner": "dfiori"
   }
 }

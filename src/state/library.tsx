@@ -1,0 +1,100 @@
+/*
+ * LyriaApp_NG — leitor DICOM offline para pacientes
+ * Copyright (C) 2026 Contribuidores do LyriaApp_NG
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Estado da biblioteca de exames (árvore Paciente → Estudo → Série).
+ */
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { buildTree } from '../dicom/group';
+import type { InstanceInfo, Patient, Series, Study } from '../dicom/types';
+import * as lib from '../storage/library';
+
+interface Ctx {
+  patients: Patient[];
+  loading: boolean;
+  importing: lib.ImportProgress | null;
+  importFolder(): Promise<lib.ImportResult | null>;
+  importFiles(): Promise<lib.ImportResult | null>;
+  removeStudy(studyUid: string): Promise<void>;
+  clearAll(): Promise<void>;
+  findStudy(studyUid: string): { patient: Patient; study: Study } | undefined;
+  findSeries(seriesUid: string): { patient: Patient; study: Study; series: Series } | undefined;
+}
+
+const LibraryContext = createContext<Ctx | null>(null);
+
+export function LibraryProvider({ children }: { children: ReactNode }) {
+  const [instances, setInstances] = useState<InstanceInfo[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [importing, setImporting] = useState<lib.ImportProgress | null>(null);
+
+  const reload = useCallback(async () => setInstances(await lib.loadIndex()), []);
+
+  useEffect(() => {
+    reload().finally(() => setLoading(false));
+  }, [reload]);
+
+  const patients = useMemo(() => buildTree(instances), [instances]);
+
+  const run = useCallback(
+    async (fn: (p: (x: lib.ImportProgress) => void) => Promise<lib.ImportResult | null>) => {
+      let last = 0;
+      try {
+        setImporting({ phase: 'copy', done: 0 });
+        const res = await fn((p) => {
+          // Limita a frequência de re-renderização.
+          const now = Date.now();
+          if (now - last > 120) {
+            last = now;
+            setImporting(p);
+          }
+        });
+        await reload();
+        return res;
+      } finally {
+        setImporting(null);
+      }
+    },
+    [reload],
+  );
+
+  const value = useMemo<Ctx>(
+    () => ({
+      patients,
+      loading,
+      importing,
+      importFolder: () => run(lib.importFolder),
+      importFiles: () => run(lib.importFiles),
+      async removeStudy(studyUid) {
+        setInstances(await lib.removeInstances((i) => i.studyInstanceUid === studyUid));
+      },
+      async clearAll() {
+        await lib.clearLibrary();
+        setInstances([]);
+      },
+      findStudy(studyUid) {
+        for (const patient of patients) {
+          const study = patient.studies.find((s) => s.studyInstanceUid === studyUid);
+          if (study) return { patient, study };
+        }
+      },
+      findSeries(seriesUid) {
+        for (const patient of patients)
+          for (const study of patient.studies) {
+            const series = study.series.find((s) => s.seriesInstanceUid === seriesUid);
+            if (series) return { patient, study, series };
+          }
+      },
+    }),
+    [patients, loading, importing, run],
+  );
+
+  return <LibraryContext.Provider value={value}>{children}</LibraryContext.Provider>;
+}
+
+export function useLibrary(): Ctx {
+  const ctx = useContext(LibraryContext);
+  if (!ctx) throw new Error('useLibrary fora do LibraryProvider');
+  return ctx;
+}

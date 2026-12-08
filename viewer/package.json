@@ -1,0 +1,27 @@
+{
+  "name": "lyriaapp-ng-viewer",
+  "version": "0.1.0",
+  "description": "Motor de visualização DICOM (Cornerstone3D) do LyriaApp_NG, gerado como um único HTML",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && node ../scripts/copy-viewer.mjs",
+    "typecheck": "tsc --noEmit",
+    "samples": "node ../scripts/generate-samples.mjs dev-public/samples"
+  },
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "dependencies": {
+    "@cornerstonejs/core": "^5.28.0",
+    "@cornerstonejs/dicom-image-loader": "^5.28.0",
+    "@cornerstonejs/metadata": "^5.28.0",
+    "@cornerstonejs/tools": "^5.28.0",
+    "dicom-parser": "^1.8.21",
+    "events": "^3.3.0"
+  },
+  "devDependencies": {
+    "@originjs/vite-plugin-commonjs": "^1.0.3",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  },
+  "private": true
+}

@@ -39,3 +39,10 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# LyriaApp_NG
+viewer/node_modules/
+viewer/dist/
+viewer/dev-public/
+samples/
+.claude/

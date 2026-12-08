@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+assets/viewer/viewer.html -text -diff linguist-generated
+package-lock.json linguist-generated

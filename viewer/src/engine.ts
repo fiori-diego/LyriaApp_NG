@@ -155,6 +155,12 @@ export class ViewerEngine {
     if (this.imageIds.length === 0) throw new Error('Série sem imagens');
     const start = Math.min(Math.max(series.initialIndex ?? 0, 0), this.imageIds.length - 1);
     await this.viewport.setStack(this.imageIds, start);
+    // Pré-carrega os demais cortes em segundo plano: rolagem fluida.
+    try {
+      csTools.utilities.stackPrefetch.enable(this.viewport.element);
+    } catch {
+      /* sem pré-carga: carrega sob demanda */
+    }
     this.viewport.resetCamera();
     this.viewport.render();
     this.events.onImage(start, this.imageIds.length);

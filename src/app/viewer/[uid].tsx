@@ -55,7 +55,11 @@ export default function ViewerScreen() {
   const [voi, setVoi] = useState<{ ww: number; wl: number } | null>(null);
   const lastIndexSent = useRef(0);
 
-  const images = useMemo(() => (found ? seriesImages(found.series) : []), [found]);
+  // findSeries() devolve um objeto novo a cada render; a série em si é estável.
+  // Depender só dela evita recarregar a série (piscar e voltar ao corte do
+  // meio) toda vez que o visualizador avisa que a imagem mudou.
+  const currentSeries = found?.series;
+  const images = useMemo(() => (currentSeries ? seriesImages(currentSeries) : []), [currentSeries]);
 
   const load = useCallback(() => {
     if (!found) return;
@@ -85,7 +89,7 @@ export default function ViewerScreen() {
       },
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [found?.series.seriesInstanceUid, images, lang]);
+  }, [currentSeries, images, lang]);
 
   // Recarrega quando a série muda (navegação entre séries).
   useEffect(() => {
@@ -190,7 +194,8 @@ export default function ViewerScreen() {
             minimumTrackTintColor={colors.accent}
             maximumTrackTintColor={colors.border}
             thumbTintColor={colors.accent}
-            onValueChange={(v) => {
+            onValueChange={(raw) => {
+              const v = Math.round(raw);
               if (v !== lastIndexSent.current) {
                 lastIndexSent.current = v;
                 send({ type: 'index', index: v });

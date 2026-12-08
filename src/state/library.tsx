@@ -41,6 +41,16 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   }, [reload]);
 
   const patients = useMemo(() => buildTree(instances), [instances]);
+  const lookup = useMemo(() => {
+    const studies = new Map<string, { patient: Patient; study: Study }>();
+    const series = new Map<string, { patient: Patient; study: Study; series: Series }>();
+    for (const patient of patients)
+      for (const study of patient.studies) {
+        studies.set(study.studyInstanceUid, { patient, study });
+        for (const s of study.series) series.set(s.seriesInstanceUid, { patient, study, series: s });
+      }
+    return { studies, series };
+  }, [patients]);
 
   const run = useCallback(
     async (fn: (p: (x: lib.ImportProgress) => void) => Promise<lib.ImportResult | null>) => {
@@ -84,21 +94,11 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
         await lib.clearLibrary();
         setInstances([]);
       },
-      findStudy(studyUid) {
-        for (const patient of patients) {
-          const study = patient.studies.find((s) => s.studyInstanceUid === studyUid);
-          if (study) return { patient, study };
-        }
-      },
-      findSeries(seriesUid) {
-        for (const patient of patients)
-          for (const study of patient.studies) {
-            const series = study.series.find((s) => s.seriesInstanceUid === seriesUid);
-            if (series) return { patient, study, series };
-          }
-      },
+      // Objetos estáveis entre renders (dependências de useMemo/useEffect).
+      findStudy: (studyUid) => lookup.studies.get(studyUid),
+      findSeries: (seriesUid) => lookup.series.get(seriesUid),
     }),
-    [patients, loading, importing, run],
+    [patients, lookup, loading, importing, run],
   );
 
   return <LibraryContext.Provider value={value}>{children}</LibraryContext.Provider>;
